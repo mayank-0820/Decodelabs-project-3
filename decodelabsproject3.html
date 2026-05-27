@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project 3 – Firebase Database Integration | DecodeLabs</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="decodelabsproject3.css">
+</head>
+<body>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="logo">DECODE<span>LABS</span> /</span>
+      <span class="logo" style="color:var(--text2);font-weight:400;">Project 3</span>
+      <span class="topbar-badge">Database Integration</span>
+      <span class="firebase-badge">Firebase Realtime DB</span>
+    </div>
+    <div class="topbar-right">
+      <div class="status-dot" id="conn-dot"></div>
+      <span id="conn-label" style="font-family:var(--mono);font-size:12px">Connecting...</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon"></span> Dashboard</div>
+      <div class="nav-item" onclick="showPage('schema')"><span class="nav-icon"></span> Schema Design</div>
+      <div class="nav-item" onclick="showPage('users')"><span class="nav-icon"></span> Users <span class="nav-badge green" id="user-count-nav">0</span></div>
+      <div class="nav-item" onclick="showPage('products')"><span class="nav-icon"></span> Products <span class="nav-badge green" id="prod-count-nav">0</span></div>
+      <div class="nav-item" onclick="showPage('orders')"><span class="nav-icon"></span> Orders <span class="nav-badge green" id="order-count-nav">0</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Firebase</div>
+      <div class="nav-item" onclick="showPage('firebaseconsole')"><span class="nav-icon"></span> DB Console</div>
+      <div class="nav-item" onclick="showPage('security')"><span class="nav-icon"></span> Security</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Logs</div>
+      <div class="nav-item" onclick="showPage('logs')"><span class="nav-icon"></span> Request Logs <span class="nav-badge" id="log-count-nav">0</span></div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Database <span>Overview</span></div>
+          <div class="section-sub">Live · decodelabsproject3-default-rtdb.firebaseio.com</div>
+        </div>
+        <button class="btn btn-firebase btn-sm" onclick="seedFirebase()"> Seed Sample Data</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card green"><div class="stat-label">Total Users</div><div class="stat-value" id="stat-users">—</div><div class="stat-sub">/users node</div></div>
+        <div class="stat-card cyan"><div class="stat-label">Total Products</div><div class="stat-value" id="stat-products">—</div><div class="stat-sub">/products node</div></div>
+        <div class="stat-card purple"><div class="stat-label">Total Orders</div><div class="stat-value" id="stat-orders">—</div><div class="stat-sub">/orders node</div></div>
+        <div class="stat-card orange"><div class="stat-label">API Requests</div><div class="stat-value" id="stat-logs">0</div><div class="stat-sub">Total logged</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-title">CRUD → Firebase Mapping</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px"><span class="badge badge-green">CREATE</span><span style="color:var(--text3)">→</span><span style="color:var(--firebase)">push() / set()</span></div>
+            <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px"><span class="badge badge-cyan">READ</span><span style="color:var(--text3)">→</span><span style="color:var(--firebase)">onValue() / get()</span></div>
+            <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px"><span class="badge badge-amber">UPDATE</span><span style="color:var(--text3)">→</span><span style="color:var(--firebase)">update()</span></div>
+            <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px"><span class="badge badge-red">DELETE</span><span style="color:var(--text3)">→</span><span style="color:var(--firebase)">remove()</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Activity</div>
+          <div id="recent-log" style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-family:var(--mono)">
+            <div style="color:var(--text3)">No activity yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEMA -->
+    <div class="page" id="page-schema">
+      <div class="section-header"><div><div class="section-title">Schema <span>Design</span></div><div class="section-sub">NoSQL document structure · Firebase Realtime Database</div></div></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Firebase JSON Tree Structure</div>
+        <div class="query-box">{
+  <span class="fb-path">"users"</span>: {
+    <span class="fb-path">"-Nabc123"</span>: {
+      <span class="string">"name"</span>: <span class="string">"Alice Sharma"</span>,
+      <span class="string">"email"</span>: <span class="string">"alice@decodelabs.tech"</span>,
+      <span class="string">"role"</span>: <span class="string">"admin"</span>,
+      <span class="string">"created_at"</span>: <span class="string">"2026-05-26T10:00:00"</span>
+    }
+  },
+  <span class="fb-path">"products"</span>: {
+    <span class="fb-path">"-Nxyz789"</span>: {
+      <span class="string">"name"</span>: <span class="string">"MacBook Pro M3"</span>,
+      <span class="string">"price"</span>: 159999,
+      <span class="string">"stock"</span>: 12,
+      <span class="string">"category"</span>: <span class="string">"Electronics"</span>
+    }
+  },
+  <span class="fb-path">"orders"</span>: {
+    <span class="fb-path">"-Npqr456"</span>: {
+      <span class="string">"user_id"</span>: <span class="string">"-Nabc123"</span>,
+      <span class="string">"product_id"</span>: <span class="string">"-Nxyz789"</span>,
+      <span class="string">"quantity"</span>: 2,
+      <span class="string">"total_price"</span>: 319998,
+      <span class="string">"status"</span>: <span class="string">"pending"</span>
+    }
+  }
+}</div>
+      </div>
+      <div class="schema-table">
+        <div class="schema-header"><span style="color:var(--accent)">◈</span><span class="schema-table-name">users</span><span class="badge badge-firebase" style="margin-left:auto">Firebase Node</span></div>
+        <div class="schema-row"><span style="color:var(--firebase);font-size:10px;min-width:32px">KEY</span><span class="schema-col-name">id (auto key)</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Firebase push() auto-generated key</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">name</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Required · NOT NULL equivalent</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">email</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Required · Validated client-side</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">role</span><span class="schema-col-type">String</span><span class="schema-col-constraint">'admin' | 'user'</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">created_at</span><span class="schema-col-type">String</span><span class="schema-col-constraint">ISO timestamp</span></div>
+      </div>
+      <div class="schema-table">
+        <div class="schema-header"><span style="color:var(--accent3)">◈</span><span class="schema-table-name">products</span><span class="badge badge-firebase" style="margin-left:auto">Firebase Node</span></div>
+        <div class="schema-row"><span style="color:var(--firebase);font-size:10px;min-width:32px">KEY</span><span class="schema-col-name">id (auto key)</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Firebase push() auto-generated key</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">name</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Required</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">price</span><span class="schema-col-type">Number</span><span class="schema-col-constraint">Required · >= 0</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">stock</span><span class="schema-col-type">Number</span><span class="schema-col-constraint">Required · >= 0</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">category</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Required</span></div>
+      </div>
+      <div class="schema-table">
+        <div class="schema-header"><span style="color:var(--warning)">◈</span><span class="schema-table-name">orders</span><span class="badge badge-firebase" style="margin-left:auto">Firebase Node</span></div>
+        <div class="schema-row"><span style="color:var(--firebase);font-size:10px;min-width:32px">KEY</span><span class="schema-col-name">id (auto key)</span><span class="schema-col-type">String</span><span class="schema-col-constraint">Firebase push() auto-generated key</span></div>
+        <div class="schema-row"><span style="color:var(--accent4);font-size:10px;min-width:32px">REF</span><span class="schema-col-name">user_id</span><span class="schema-col-type">String</span><span class="schema-col-constraint">References users node key</span></div>
+        <div class="schema-row"><span style="color:var(--accent4);font-size:10px;min-width:32px">REF</span><span class="schema-col-name">product_id</span><span class="schema-col-type">String</span><span class="schema-col-constraint">References products node key</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">quantity</span><span class="schema-col-type">Number</span><span class="schema-col-constraint">Required · > 0</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">total_price</span><span class="schema-col-type">Number</span><span class="schema-col-constraint">Auto-calculated</span></div>
+        <div class="schema-row"><span style="color:var(--text3);font-size:10px;min-width:32px">FLD</span><span class="schema-col-name">status</span><span class="schema-col-type">String</span><span class="schema-col-constraint">pending | shipped | delivered | cancelled</span></div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="page" id="page-users">
+      <div class="section-header">
+        <div><div class="section-title">Users <span>Table</span></div><div class="section-sub" id="users-db-path"> /users</div></div>
+        <button class="btn btn-primary" onclick="openModal('user')">+ Add User</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+        <input style="flex:1;min-width:180px" type="text" placeholder="Search by name or email..." id="user-search" oninput="filterUsers()">
+        <select onchange="filterUsers()" id="user-role-filter"><option value="">All Roles</option><option value="admin">Admin</option><option value="user">User</option></select>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Firebase Key</th><th>Name</th><th>Email</th><th>Role</th><th>Created At</th><th>Actions</th></tr></thead><tbody id="users-tbody"><tr><td colspan="6" class="loading-row"><span class="spinner"></span>Loading from Firebase...</td></tr></tbody></table></div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="page" id="page-products">
+      <div class="section-header">
+        <div><div class="section-title">Products <span>Table</span></div><div class="section-sub"> /products</div></div>
+        <button class="btn btn-primary" onclick="openModal('product')">+ Add Product</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+        <input style="flex:1;min-width:180px" type="text" placeholder="Search products..." id="prod-search" oninput="filterProducts()">
+        <select onchange="filterProducts()" id="prod-cat-filter"><option value="">All Categories</option></select>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Firebase Key</th><th>Name</th><th>Price</th><th>Stock</th><th>Category</th><th>Created At</th><th>Actions</th></tr></thead><tbody id="products-tbody"><tr><td colspan="7" class="loading-row"><span class="spinner"></span>Loading from Firebase...</td></tr></tbody></table></div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="page" id="page-orders">
+      <div class="section-header">
+        <div><div class="section-title">Orders <span>Table</span></div><div class="section-sub"> /orders</div></div>
+        <button class="btn btn-primary" onclick="openModal('order')">+ New Order</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <select onchange="filterOrders()" id="order-status-filter"><option value="">All Statuses</option><option value="pending">Pending</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Firebase Key</th><th>User</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="orders-tbody"><tr><td colspan="8" class="loading-row"><span class="spinner"></span>Loading from Firebase...</td></tr></tbody></table></div>
+    </div>
+
+    <!-- FIREBASE CONSOLE -->
+    <div class="page" id="page-firebaseconsole">
+      <div class="section-header"><div><div class="section-title">Firebase <span>DB Console</span></div><div class="section-sub">Live read/write operations using Firebase SDK v9</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-title">Firebase SDK Code</div>
+            <div class="query-box"><span class="comment">// CREATE — push new record</span>
+<span class="keyword">import</span> { ref, push } <span class="keyword">from</span> <span class="string">'firebase/database'</span>;
+<span class="keyword">const</span> newRef = push(ref(db, <span class="fb-path">'users'</span>), {
+  name: <span class="string">'Alice'</span>, email: <span class="string">'alice@mail.com'</span>, role: <span class="string">'user'</span>
+});
+
+<span class="comment">// READ — listen in real-time</span>
+<span class="keyword">import</span> { onValue } <span class="keyword">from</span> <span class="string">'firebase/database'</span>;
+onValue(ref(db, <span class="fb-path">'users'</span>), (snapshot) => {
+  <span class="keyword">const</span> data = snapshot.val();
+});
+
+<span class="comment">// UPDATE — partial update</span>
+<span class="keyword">import</span> { update } <span class="keyword">from</span> <span class="string">'firebase/database'</span>;
+update(ref(db, <span class="fb-path">`users/${id}`</span>), { role: <span class="string">'admin'</span> });
+
+<span class="comment">// DELETE — remove node</span>
+<span class="keyword">import</span> { remove } <span class="keyword">from</span> <span class="string">'firebase/database'</span>;
+remove(ref(db, <span class="fb-path">`users/${id}`</span>));</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Live Database Snapshot</div>
+            <button class="btn btn-firebase btn-sm" onclick="fetchSnapshot()" style="margin-bottom:12px"> Refresh Snapshot</button>
+            <div id="snapshot-view" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:14px;font-family:var(--mono);font-size:11px;min-height:100px;overflow:auto;max-height:300px;white-space:pre-wrap;color:var(--accent2)">Click Refresh to load...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Connection Config</div>
+          <div class="query-box"><span class="comment">// Firebase Config (decodelabsproject3)</span>
+<span class="keyword">const</span> firebaseConfig = {
+  apiKey: <span class="string">"AIzaSyBRQTfR55yyeYd1J9Dd1a-vDCMOmTYUVY0"</span>,
+  authDomain: <span class="string">"decodelabsproject3.firebaseapp.com"</span>,
+  databaseURL: <span class="fb-path">"https://decodelabsproject3-default-rtdb.firebaseio.com"</span>,
+  projectId: <span class="string">"decodelabsproject3"</span>,
+  storageBucket: <span class="string">"decodelabsproject3.firebasestorage.app"</span>,
+  messagingSenderId: <span class="string">"584496832513"</span>,
+  appId: <span class="string">"1:584496832513:web:b1aa193e43f9593b3aa000"</span>
+};</div>
+          <div class="card-title" style="margin-top:16px">Live Counts</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-family:var(--mono);font-size:13px">
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">/users</span><span style="color:var(--accent)" id="fb-user-count">—</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">/products</span><span style="color:var(--accent2)" id="fb-prod-count">—</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">/orders</span><span style="color:var(--accent3)" id="fb-order-count">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECURITY -->
+    <div class="page" id="page-security">
+      <div class="section-header"><div><div class="section-title">Security <span>Guard</span></div><div class="section-sub">Pillar 4: Integrity & Security · Firebase Rules + Validation</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div class="card" style="border-color:rgba(248,113,113,.4)">
+          <div class="card-title" style="color:var(--danger)">Open Rules (Dev only)</div>
+          <div class="query-box" style="border-color:rgba(248,113,113,.3)">{
+  <span class="string">"rules"</span>: {
+    <span class="string">".read"</span>: <span class="keyword">true</span>,
+    <span class="string">".write"</span>: <span class="keyword">true</span>
+  }
+}
+<span class="comment">// Anyone can read/write.
+// OK for development only.</span></div>
+        </div>
+        <div class="card" style="border-color:rgba(74,222,128,.4)">
+          <div class="card-title" style="color:var(--accent)">Secure Rules (Production)</div>
+          <div class="query-box" style="border-color:rgba(74,222,128,.3)">{
+  <span class="string">"rules"</span>: {
+    <span class="string">"users"</span>: {
+      <span class="string">".read"</span>: <span class="string">"auth != null"</span>,
+      <span class="string">".write"</span>: <span class="string">"auth != null"</span>,
+      <span class="string">"$uid"</span>: {
+        <span class="string">".validate"</span>: <span class="string">"newData.hasChildren(['name','email'])"</span>
+      }
+    }
+  }
+}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Client-side Validation (Integrity Guards)</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+            <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:6px;font-family:var(--mono)">NOT NULL</div>
+            <div style="font-size:12px;color:var(--text2)">All required fields validated before push(). Empty fields are rejected with an error toast.</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+            <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:6px;font-family:var(--mono)">UNIQUE EMAIL</div>
+            <div style="font-size:12px;color:var(--text2)">Before creating a user, existing users are checked for duplicate emails client-side.</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+            <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:6px;font-family:var(--mono)">CHECK</div>
+            <div style="font-size:12px;color:var(--text2)">Price >= 0, Stock >= 0, Quantity > 0 enforced before writing to Firebase.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div class="page" id="page-logs">
+      <div class="section-header">
+        <div><div class="section-title">Request <span>Logs</span></div><div class="section-sub">All Firebase CRUD operations logged in real-time</div></div>
+        <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear Logs</button>
+      </div>
+      <div class="card"><div class="log-area" id="full-log"><div style="color:var(--text3);font-family:var(--mono);font-size:12px">No requests yet.</div></div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: User -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-user-title">Add User</div><button class="modal-close" onclick="closeModal('user')">✕</button></div>
+    <div class="form-grid">
+      <input type="hidden" id="user-edit-id">
+      <div class="form-group"><label>Name</label><input type="text" id="user-name" placeholder="Alice Johnson"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="user-email" placeholder="alice@mail.com"></div>
+      <div class="form-group full"><label>Role</label><select id="user-role"><option value="user">User</option><option value="admin">Admin</option></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('user')">Cancel</button><button class="btn btn-primary" onclick="saveUser()"> Save to Firebase</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Product -->
+<div class="modal-overlay" id="modal-product">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-product-title">Add Product</div><button class="modal-close" onclick="closeModal('product')">✕</button></div>
+    <div class="form-grid">
+      <input type="hidden" id="product-edit-id">
+      <div class="form-group full"><label>Product Name</label><input type="text" id="product-name" placeholder="MacBook Pro"></div>
+      <div class="form-group"><label>Price (₹)</label><input type="number" id="product-price" placeholder="49999" min="0"></div>
+      <div class="form-group"><label>Stock</label><input type="number" id="product-stock" placeholder="50" min="0"></div>
+      <div class="form-group full"><label>Category</label><input type="text" id="product-category" placeholder="Electronics"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('product')">Cancel</button><button class="btn btn-primary" onclick="saveProduct()"> Save to Firebase</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Order -->
+<div class="modal-overlay" id="modal-order">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-order-title">New Order</div><button class="modal-close" onclick="closeModal('order')">✕</button></div>
+    <div class="form-grid">
+      <input type="hidden" id="order-edit-id">
+      <div class="form-group full"><label>User</label><select id="order-user-id"></select></div>
+      <div class="form-group full"><label>Product</label><select id="order-product-id" onchange="calcOrderTotal()"></select></div>
+      <div class="form-group"><label>Quantity</label><input type="number" id="order-quantity" value="1" min="1" oninput="calcOrderTotal()"></div>
+      <div class="form-group"><label>Total Price</label><input type="text" id="order-total" readonly></div>
+      <div class="form-group full"><label>Status</label><select id="order-status"><option value="pending">Pending</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('order')">Cancel</button><button class="btn btn-primary" onclick="saveOrder()"> Save to Firebase</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase SDK (CDN, compat version works in plain HTML) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script src="decodelabsproject3.js"></script>
+</body>
+</html>
